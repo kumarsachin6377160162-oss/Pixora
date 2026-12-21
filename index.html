@@ -1,7 +1,9 @@
 
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+</head>
+  <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#090817">
@@ -214,5 +216,95 @@ displayTools(tools.filter(t=>t.join(" ").toLowerCase().includes(q)));
 document.getElementById("search").addEventListener("input",searchTools);
 displayTools(tools);
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+
+<style>
+#cropBox{
+display:none;position:fixed;inset:0;background:#080716ee;
+z-index:9999;padding:18px;overflow:auto;
+}
+.crop-panel{
+max-width:650px;margin:30px auto;background:#19162e;
+border:1px solid #ffffff25;border-radius:18px;padding:22px;
+}
+.crop-panel h2{margin-bottom:18px}
+#cropPreview{display:block;max-width:100%;max-height:55vh;margin:15px auto}
+.crop-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.crop-actions button{
+padding:12px 18px;border:0;border-radius:9px;
+background:#8056ed;color:white;font-weight:bold;cursor:pointer;
+}
+#cropClose{background:#444}
+</style>
+
+<div id="cropBox">
+ <div class="crop-panel">
+  <h2>✂️ Crop Your Image</h2>
+  <input type="file" id="cropFile" accept="image/*">
+  <img id="cropPreview" alt="Image preview" style="display:none">
+  <div class="crop-actions">
+   <button id="cropDownload" disabled>Download Crop</button>
+   <button id="cropClose">Close</button>
+  </div>
+ </div>
+</div>
+
+<script>
+(function(){
+ let cropper=null;
+ const box=document.getElementById("cropBox");
+ const preview=document.getElementById("cropPreview");
+ const file=document.getElementById("cropFile");
+ const download=document.getElementById("cropDownload");
+
+ document.getElementById("grid").addEventListener("click",function(e){
+  const card=e.target.closest(".tool");
+  if(!card || !card.querySelector("h3")) return;
+  if(card.querySelector("h3").textContent.trim()!=="Crop Image") return;
+  box.style.display="block";
+ });
+
+ file.addEventListener("change",function(){
+  const selected=this.files[0];
+  if(!selected || !selected.type.startsWith("image/")) return;
+
+  if(cropper) cropper.destroy();
+  preview.src=URL.createObjectURL(selected);
+  preview.style.display="block";
+
+  preview.onload=function(){
+   cropper=new Cropper(preview,{
+    viewMode:1,
+    autoCropArea:0.8,
+    responsive:true
+   });
+   download.disabled=false;
+  };
+ });
+
+ download.addEventListener("click",function(){
+  if(!cropper) return;
+  cropper.getCroppedCanvas().toBlob(function(blob){
+   if(!blob) return;
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement("a");
+   a.href=url;
+   a.download="PIXORA-Cropped-Image.png";
+   a.click();
+   URL.revokeObjectURL(url);
+  },"image/png");
+ });
+
+ document.getElementById("cropClose").addEventListener("click",function(){
+  box.style.display="none";
+  if(cropper){cropper.destroy();cropper=null;}
+  preview.style.display="none";
+  preview.removeAttribute("src");
+  file.value="";
+  download.disabled=true;
+ });
+})();
+    </script>
+  
 </body>
 </html>
