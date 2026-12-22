@@ -12,7 +12,127 @@
 
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{
+<!-- PIXORA RESIZE IMAGE PRO -->
+<style>
+#resizeBox{display:none;position:fixed;inset:0;z-index:99999;background:#080b18;color:#fff;overflow:auto;padding:18px;font-family:Arial,sans-serif}
+.rz-panel{max-width:650px;margin:25px auto;background:#151a30;border:1px solid #343b60;border-radius:18px;padding:20px}
+.rz-panel h2{color:#b99aff;text-align:center}
+.rz-panel input,.rz-panel select{width:100%;padding:12px;margin:8px 0 14px;border-radius:9px;border:1px solid #454c70;background:#0c1123;color:white;box-sizing:border-box}
+.rz-panel button{padding:12px 18px;border:0;border-radius:9px;background:linear-gradient(90deg,#7c3aed,#2563eb);color:white;font-weight:bold;margin:5px;cursor:pointer}
+.rz-preview{max-width:100%;max-height:260px;object-fit:contain;display:block;margin:12px auto;border-radius:10px}
+.rz-actions{text-align:center}
+</style>
+
+<div id="resizeBox">
+ <div class="rz-panel">
+  <h2>PIXORA Resize Image Pro</h2>
+  <p>Resize your image easily</p>
+
+  <input type="file" id="rzFile" accept="image/*">
+
+  <img id="rzPreview" class="rz-preview" style="display:none">
+
+  <label>Width (px)</label>
+  <input type="number" id="rzWidth" min="1" max="12000" placeholder="Enter width">
+
+  <label>Height (px)</label>
+  <input type="number" id="rzHeight" min="1" max="12000" placeholder="Enter height">
+
+  <label>Output Format</label>
+  <select id="rzFormat">
+   <option value="image/jpeg">JPG</option>
+   <option value="image/png">PNG</option>
+   <option value="image/webp">WEBP</option>
+  </select>
+
+  <label>Quality (JPG / WEBP)</label>
+  <input type="range" id="rzQuality" min="10" max="100" value="85">
+
+  <div class="rz-actions">
+   <button id="rzResize">Resize Image</button>
+   <button id="rzDownload" disabled>Download</button>
+   <button id="rzClose">Close</button>
+  </div>
+
+  <p id="rzStatus"></p>
+  <img id="rzResult" class="rz-preview" style="display:none">
+ </div>
+</div>
+
+<script>
+(function(){
+ const box=document.getElementById("resizeBox");
+ const file=document.getElementById("rzFile");
+ const preview=document.getElementById("rzPreview");
+ const result=document.getElementById("rzResult");
+ const width=document.getElementById("rzWidth");
+ const height=document.getElementById("rzHeight");
+ const status=document.getElementById("rzStatus");
+ const download=document.getElementById("rzDownload");
+ let img=new Image(),outputUrl="";
+
+ document.getElementById("grid")?.addEventListener("click",function(e){
+  const card=e.target.closest("*");
+  if(!card)return;
+  const heading=card.querySelector?.("h3");
+  if(heading?.textContent.trim()==="Resize Image"){
+   box.style.display="block";
+  }
+ });
+
+ file.addEventListener("change",function(){
+  const f=file.files[0];
+  if(!f)return;
+  if(!f.type.startsWith("image/")){status.textContent="Please select an image.";return;}
+  const url=URL.createObjectURL(f);
+  img.onload=function(){
+   width.value=img.naturalWidth;
+   height.value=img.naturalHeight;
+   preview.src=url;
+   preview.style.display="block";
+   result.style.display="none";
+   download.disabled=true;
+   status.textContent="Image loaded successfully.";
+  };
+  img.src=url;
+ });
+
+ document.getElementById("rzResize").onclick=function(){
+  if(!img.src||!img.naturalWidth){status.textContent="Please upload an image first.";return;}
+  const w=Number(width.value),h=Number(height.value);
+  if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>12000||h>12000||w*h>40000000){
+   status.textContent="Enter valid dimensions (maximum 40 megapixels).";return;
+  }
+  const canvas=document.createElement("canvas");
+  canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext("2d");
+  ctx.drawImage(img,0,0,w,h);
+  const format=document.getElementById("rzFormat").value;
+  const quality=Number(document.getElementById("rzQuality").value)/100;
+  canvas.toBlob(function(blob){
+   if(!blob){status.textContent="Could not create image.";return;}
+   if(outputUrl)URL.revokeObjectURL(outputUrl);
+   outputUrl=URL.createObjectURL(blob);
+   result.src=outputUrl;
+   result.style.display="block";
+   download.disabled=false;
+   status.textContent="Done! Output size: "+(blob.size/1024).toFixed(1)+" KB";
+  },format,quality);
+ };
+
+ download.onclick=function(){
+  if(!outputUrl)return;
+  const a=document.createElement("a");
+  a.href=outputUrl;
+  a.download="pixora-resized."+(document.getElementById("rzFormat").value==="image/png"?"png":document.getElementById("rzFormat").value==="image/webp"?"webp":"jpg");
+  a.click();
+ };
+
+ document.getElementById("rzClose").onclick=function(){box.style.display="none";};
+})();
+</script>
+<!-- END PIXORA RESIZE IMAGE PRO -->
+  body{
 font-family:Arial,sans-serif;
 background:#090817;
 color:#fff;
