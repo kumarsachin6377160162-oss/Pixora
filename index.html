@@ -132,7 +132,136 @@
 })();
 </script>
 <!-- END PIXORA RESIZE IMAGE PRO -->
-  body{
+  <!-- PIXORA IMAGE COMPRESSOR PRO -->
+<style>
+#compressBox{display:none;position:fixed;inset:0;z-index:100000;background:#080b18;color:#fff;overflow:auto;padding:15px;font-family:Arial,sans-serif}
+.cp-panel{max-width:650px;margin:25px auto;background:#151a30;border:1px solid #393d65;border-radius:18px;padding:20px}
+.cp-panel h2{text-align:center;color:#bd9cff}
+.cp-panel input,.cp-panel select{width:100%;padding:12px;margin:9px 0 15px;border-radius:9px;border:1px solid #454c70;background:#0c1123;color:white;box-sizing:border-box}
+.cp-panel button{padding:12px 18px;border:0;border-radius:9px;background:linear-gradient(90deg,#7c3aed,#2563eb);color:white;font-weight:bold;margin:5px}
+.cp-preview{max-width:100%;max-height:250px;object-fit:contain;display:block;margin:12px auto;border-radius:10px}
+.cp-actions{text-align:center}
+.cp-stats{background:#0c1123;border-radius:10px;padding:12px;margin:12px 0;text-align:center}
+</style>
+
+<div id="compressBox">
+ <div class="cp-panel">
+  <h2>PIXORA Image Compressor Pro</h2>
+  <p>Compress your image without unnecessary complexity.</p>
+
+  <label>Select Image</label>
+  <input type="file" id="cpFile" accept="image/jpeg,image/png,image/webp">
+
+  <img id="cpOriginal" class="cp-preview" style="display:none">
+
+  <label>Image Quality: <span id="cpQualityText">75%</span></label>
+  <input type="range" id="cpQuality" min="10" max="100" value="75">
+
+  <label>Output Format</label>
+  <select id="cpFormat">
+   <option value="image/jpeg">JPG</option>
+   <option value="image/webp">WEBP</option>
+   <option value="image/png">PNG (quality slider not applicable)</option>
+  </select>
+
+  <div class="cp-actions">
+   <button id="cpCompress">Compress Image</button>
+   <button id="cpDownload" disabled>Download</button>
+   <button id="cpClose">Close</button>
+  </div>
+
+  <div class="cp-stats" id="cpStats">Upload an image to begin.</div>
+  <img id="cpResult" class="cp-preview" style="display:none">
+ </div>
+</div>
+
+<script>
+(function(){
+ const box=document.getElementById("compressBox");
+ const file=document.getElementById("cpFile");
+ const original=document.getElementById("cpOriginal");
+ const result=document.getElementById("cpResult");
+ const quality=document.getElementById("cpQuality");
+ const stats=document.getElementById("cpStats");
+ const download=document.getElementById("cpDownload");
+ let image=new Image(),originalSize=0,resultURL="";
+
+ document.getElementById("grid")?.addEventListener("click",function(e){
+  const card=e.target.closest("*");
+  if(!card)return;
+  const heading=card.querySelector?.("h3");
+  if(heading?.textContent.trim()==="Compress Image"){
+   box.style.display="block";
+  }
+ });
+
+ quality.addEventListener("input",function(){
+  document.getElementById("cpQualityText").textContent=quality.value+"%";
+ });
+
+ file.addEventListener("change",function(){
+  const f=file.files[0];
+  if(!f)return;
+  if(!["image/jpeg","image/png","image/webp"].includes(f.type)){
+   stats.textContent="Please select a JPG, PNG or WEBP image.";return;
+  }
+  if(f.size>20*1024*1024){
+   stats.textContent="Image is too large. Maximum supported size is 20 MB.";return;
+  }
+  originalSize=f.size;
+  const url=URL.createObjectURL(f);
+  image.onload=function(){
+   original.src=url;
+   original.style.display="block";
+   result.style.display="none";
+   download.disabled=true;
+   stats.textContent="Original size: "+(originalSize/1024).toFixed(1)+" KB";
+  };
+  image.src=url;
+ });
+
+ document.getElementById("cpCompress").onclick=function(){
+  if(!image.naturalWidth){stats.textContent="Please upload an image first.";return;}
+  if(image.naturalWidth*image.naturalHeight>40000000){
+   stats.textContent="Image resolution is too large.";return;
+  }
+  const canvas=document.createElement("canvas");
+  canvas.width=image.naturalWidth;
+  canvas.height=image.naturalHeight;
+  canvas.getContext("2d").drawImage(image,0,0);
+  const format=document.getElementById("cpFormat").value;
+  const q=Number(quality.value)/100;
+  canvas.toBlob(function(blob){
+   if(!blob){stats.textContent="Compression failed. Try another format.";return;}
+   if(resultURL)URL.revokeObjectURL(resultURL);
+   resultURL=URL.createObjectURL(blob);
+   result.src=resultURL;
+   result.style.display="block";
+   download.disabled=false;
+   const before=originalSize/1024;
+   const after=blob.size/1024;
+   const change=((before-after)/before*100).toFixed(1);
+   stats.textContent="Original: "+before.toFixed(1)+" KB | Compressed: "+after.toFixed(1)+" KB | "+(change>=0?"Reduced by ":"Increased by ")+Math.abs(change)+"%";
+  },format,format==="image/png"?undefined:q);
+ };
+
+ download.onclick=function(){
+  if(!resultURL)return;
+  const format=document.getElementById("cpFormat").value;
+  const ext=format==="image/png"?"png":format==="image/webp"?"webp":"jpg";
+  const a=document.createElement("a");
+  a.href=resultURL;
+  a.download="pixora-compressed."+ext;
+  a.click();
+ };
+
+ document.getElementById("cpClose").onclick=function(){
+  box.style.display="none";
+ };
+})();
+</script>
+<!-- END PIXORA IMAGE COMPRESSOR PRO -->
+    body{
 font-family:Arial,sans-serif;
 background:#090817;
 color:#fff;
